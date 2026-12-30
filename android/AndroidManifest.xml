@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.tape.room" android:versionCode="2" android:versionName="0.2">
+ <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35"/>
+ <uses-feature android:name="android.hardware.usb.host" android:required="true"/>
+ <uses-feature android:name="android.hardware.camera" android:required="false"/>
+ <uses-permission android:name="android.permission.CAMERA"/>
+ <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+ <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="Tape Room" android:allowBackup="false" android:extractNativeLibs="true" android:icon="@drawable/tape">
+  <activity android:name=".Main" android:exported="true" android:screenOrientation="portrait">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+ </application>
+</manifest>
