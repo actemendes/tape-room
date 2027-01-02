@@ -108,8 +108,61 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   normal.setTextColor(on?WHITE:GOLD);tape.setTextColor(on?GOLD:WHITE);
   normal.setSelected(!on);tape.setSelected(on);
  }
+ Quality quality;
+ TextView qualityButton;
+
+ void updateQuality(){
+  qualityButton.setText(quality.label+"  ▾");
+  String estimate=Quality.gb(quality.bytesFor(60,sound.isChecked()));
+  qualityButton.setContentDescription("Сжатие видео. "+quality.label+", примерно "+estimate+" за час");
+  qualityButton.setTooltipText("Примерно "+estimate+" за час");
+ }
+
+ void chooseQuality(){
+  if(recorder!=null)return;
+  boolean audio=sound.isChecked();
+  AlertDialog dialog=new AlertDialog.Builder(this)
+    .setTitle("Сжатие видео").setNegativeButton("Отмена",null).create();
+  LinearLayout list=new LinearLayout(this);
+  list.setOrientation(LinearLayout.VERTICAL);
+  list.setPadding(dp(16),dp(8),dp(16),dp(4));
+  long free=Environment.getExternalStorageDirectory().getUsableSpace();
+  TextView summary=title((free>0?"Свободно "+Quality.gb(free)+"\n":"")+
+    (audio?"MP4 со звуком":"MP4 без звука")+"  ·  640 × 480",14,GRAY);
+  summary.setPadding(0,0,0,dp(12));
+  list.addView(summary,-1,-2);
+  for(Quality option:Quality.values()){
+   boolean selected=quality==option;
+   LinearLayout item=new LinearLayout(this);
+   item.setOrientation(LinearLayout.VERTICAL);
+   item.setPadding(dp(12),dp(12),dp(12),dp(12));
+   item.setBackground(shape(selected?0xff353536:0xff222224,12));
+   TextView name=title(option.label+"   ·   "+option.rate(),16,selected?GOLD:WHITE);
+   TextView size=title("60 мин ≈ "+Quality.gb(option.bytesFor(60,audio))+
+     "\n90 мин ≈ "+Quality.gb(option.bytesFor(90,audio)),14,0xffd1d1d6);
+   name.setGravity(Gravity.START);size.setGravity(Gravity.START);
+   size.setPadding(0,dp(4),0,0);
+   item.addView(name);item.addView(size);
+   item.setSelected(selected);
+   item.setOnClickListener(v->{
+    if(recorder==null){
+     quality=option;
+     getPreferences(MODE_PRIVATE).edit().putString("quality",quality.name()).apply();
+     updateQuality();
+     message(quality.label+"   ·   ≈ "+Quality.gb(quality.bytesFor(60,audio))+" за час");
+    }
+    dialog.dismiss();
+   });
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+   lp.bottomMargin=dp(8);list.addView(item,lp);
+  }
+  TextView note=title("Для VHS и движения лучше «Баланс» или «Высокое». Фактический размер может отличаться.",13,GRAY);
+  list.addView(note,-1,-2);
+  ScrollView scroll=new ScrollView(this);scroll.addView(list);
+  dialog.setView(scroll);dialog.show();
+ }
  void controls(boolean active){
-  for(View v:new View[]{normal,tape,album,connect,audioButton,help}){
+  for(View v:new View[]{normal,tape,album,connect,audioButton,help,qualityButton}){
    v.setEnabled(!active);v.setAlpha(active?.38f:1f);
   }
   record.setContentDescription(active?"Остановить запись":"Начать запись");
@@ -147,18 +200,18 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   });
   fx=new Switch(this);sound=new Switch(this);sound.setChecked(true);
   LinearLayout top=row();top.setPadding(dp(12),0,dp(12),0);root.addView(top,-1,dp(60));
-  help=icon("help","О съёмке",v->new AlertDialog.Builder(this).setTitle("Tape Room").setMessage("Подключите Espada через OTG и нажмите на вилку. Включите на Sony режим CAMERA или PLAY/EDIT.\n\nВидео сохраняется в Movies/TapeRoom. В режиме VHS эффект сразу попадает в MP4.\n\nПри сворачивании приложения запись завершится.").setPositiveButton("Понятно",null).show());
+  help=icon("help","О съёмке",v->new AlertDialog.Builder(this).setTitle("Tape Room").setMessage("Подключите Espada через OTG и нажмите на вилку. Включите на Sony режим CAMERA или PLAY/EDIT.\n\nНажмите на название качества под кадром, чтобы выбрать сжатие. Видео сохраняется в Movies/TapeRoom. В режиме VHS эффект сразу попадает в MP4.\n\nПри сворачивании приложения запись завершится.").setPositiveButton("Понятно",null).show());
   top.addView(help,dp(48),dp(48));gap(top,1);
   status=title("Espada",15,WHITE);top.addView(status);gap(top,1);
   audioButton=icon("audio","Выключить USB-звук",v->{
-   boolean on=!sound.isChecked();sound.setChecked(on);audioButton.setImageDrawable(new Glyph(on?"audio":"mute"));
+   boolean on=!sound.isChecked();sound.setChecked(on);updateQuality();audioButton.setImageDrawable(new Glyph(on?"audio":"mute"));
    String hint=on?"Выключить USB-звук":"Включить USB-звук";v.setContentDescription(hint);v.setTooltipText(hint);message(on?"Звук с USB":"Без звука");
   });top.addView(audioButton,dp(48),dp(48));
   gap(root,1);
   timer=title("00:00:00",18,WHITE);timer.setTypeface(Typeface.MONOSPACE);root.addView(timer,-1,dp(44));
   finder=new FrameLayout(this){
    protected void onMeasure(int w,int h){
-    int width=Math.min(MeasureSpec.getSize(w),Math.max(dp(120),root.getHeight()-root.getPaddingTop()-root.getPaddingBottom()-dp(312))*4/3);
+    int width=Math.min(MeasureSpec.getSize(w),Math.max(dp(120),root.getHeight()-root.getPaddingTop()-root.getPaddingBottom()-dp(316))*4/3);
     if(root.getHeight()==0)width=MeasureSpec.getSize(w);
     super.onMeasure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(width*3/4,MeasureSpec.EXACTLY));
    }
@@ -169,8 +222,13 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
   empty.setOnClickListener(v->{if(cam==null)request();});finder.addView(empty,-1,-1);
   info=title("",14,WHITE);info.setPadding(dp(16),dp(8),dp(16),dp(8));info.setBackgroundColor(0xd9000000);info.setVisibility(View.GONE);
   finder.addView(info,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-  LinearLayout meta=row();meta.setPadding(dp(24),0,dp(24),0);root.addView(meta,-1,dp(44));
-  meta.addView(title("4:3",14,GRAY));gap(meta,1);meta.addView(title("640 × 480",14,GRAY));gap(meta,1);meta.addView(title("MP4",14,GRAY));
+  LinearLayout meta=row();meta.setPadding(dp(16),0,dp(16),0);root.addView(meta,-1,dp(48));
+  meta.addView(title("640 × 480  ·  MP4",14,GRAY));gap(meta,1);
+  quality=Quality.restore(getPreferences(MODE_PRIVATE).getString("quality",""));
+  qualityButton=title("",15,GOLD);
+  qualityButton.setPadding(dp(12),0,dp(12),0);
+  qualityButton.setOnClickListener(v->chooseQuality());
+  meta.addView(qualityButton,-2,dp(48));updateQuality();
   gap(root,1);
   LinearLayout modes=row();root.addView(modes,-1,dp(56));
   normal=title("Видео",16,WHITE);tape=title("VHS",16,WHITE);
@@ -276,9 +334,9 @@ public class Main extends Activity implements TextureView.SurfaceTextureListener
    MediaRecorder r=recorder=new MediaRecorder(this);
    if(audio)r.setAudioSource(MediaRecorder.AudioSource.DEFAULT);
    r.setVideoSource(MediaRecorder.VideoSource.SURFACE);r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-   r.setVideoSize(640,480);r.setVideoFrameRate(25);r.setVideoEncodingBitRate(6500000);
+   r.setVideoSize(640,480);r.setVideoFrameRate(25);r.setVideoEncodingBitRate(quality.videoRate);
    r.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
-   if(audio){r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);r.setAudioChannels(1);r.setAudioSamplingRate(48000);r.setAudioEncodingBitRate(128000);}
+   if(audio){r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);r.setAudioChannels(1);r.setAudioSamplingRate(48000);r.setAudioEncodingBitRate(Quality.AUDIO_RATE);}
    ContentValues v=new ContentValues();
    v.put("_display_name","Tape-"+System.currentTimeMillis()+".mp4");v.put("mime_type","video/mp4");v.put("relative_path",FOLDER);v.put("is_pending",1);
    saved=getContentResolver().insert(VIDEOS,v);file=getContentResolver().openFileDescriptor(saved,"rw");

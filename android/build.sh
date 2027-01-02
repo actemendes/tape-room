@@ -8,7 +8,7 @@ export PATH="$JAVA_HOME/bin:$tools:$PATH"
 dir=$(mktemp -d)
 mkdir -p "$dir"/{classes,lib/arm64-v8a,dex}
 src="$base/src/com/serenegiant/usb"
-javac -encoding UTF-8 --release 8 -classpath "$jar" -d "$dir/classes" Main.java UVCCamera.java "$src"/{UVCControl,IFrameCallback,IButtonCallback,IStatusCallback}.java
+javac -encoding UTF-8 --release 8 -classpath "$jar" -d "$dir/classes" Main.java Quality.java UVCCamera.java "$src"/{UVCControl,IFrameCallback,IButtonCallback,IStatusCallback}.java
 jar cf "$dir/java.jar" -C "$dir/classes" .
 d8 --min-api 33 --lib "$jar" --output "$dir/dex" "$dir/java.jar"
 aapt2 compile --dir res -o "$dir/res.zip"

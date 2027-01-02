@@ -30,6 +30,14 @@ export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 bash android/build.sh "$base"
 ```
 
+Test the recording size estimates and saved profile fallback with a JDK. No Android device is needed for this check.
+
+```sh
+classes=$(mktemp -d)
+javac -encoding UTF-8 -d "$classes" android/Quality.java tests/QualityTest.java
+java -cp "$classes" local.tape.room.QualityTest
+```
+
 The script generates a local signing key in the user's data directory. Keep it private and back it up. Your build has a different signature from the public APK. Do not remove the existing app without backing up your files.
 
 ## Windows x64

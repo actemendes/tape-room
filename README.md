@@ -18,6 +18,18 @@ Tape Room turns a phone or computer into a recorder for a camcorder with live co
 
 The app controls are in Russian. The Windows executable is unsigned. The APK is locally signed. Compare your download with [SHA256SUMS](https://github.com/actemendes/tape-room/releases/latest/download/SHA256SUMS).
 
+## Android recording quality · 0.3.0
+
+Tap **Высокое ▾** below the preview before recording. The menu shows free space and estimates based on the audio toggle. The app remembers your choice and locks it during recording.
+
+| Preset | Video target | 60 min | 90 min |
+|---|---:|---:|---:|
+| Эконом (Economy) | 1.2 Mbps | 0.60 GB | 0.90 GB |
+| Баланс (Balanced) | 2.5 Mbps | 1.18 GB | 1.77 GB |
+| Высокое (High, original default) | 6.5 Mbps | 2.98 GB | 4.47 GB |
+
+Estimates include 128 kbps AAC audio. Actual size depends on the encoder. Try Balanced or High for motion or VHS. The calculation tests passed. On-device testing of 0.3.0 is still pending.
+
 ## Connect the camera
 
     Sony DCR-HC35E → A/V OUT → yellow video + white/red audio
